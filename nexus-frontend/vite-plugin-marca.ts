@@ -105,7 +105,12 @@ export function marcaDaInstalacao(apiBase: string | undefined, obrigatoria = fal
         const url = cfg.icones?.[chave];
         if (!url) continue;
         const resposta = await fetch(`${base}${url}`);
-        if (!resposta.ok) throw new Error(`Ícone ${chave} indisponível (HTTP ${resposta.status}).`);
+        if (!resposta.ok) {
+          const msg = `Ícone ${chave} indisponível (HTTP ${resposta.status}).`;
+          if (obrigatoria) throw new Error(msg);
+          console.warn(`[marca] ${msg} Mantendo o ícone do repositório.`);
+          continue;
+        }
         await writeFile(path.join(outDir, destino), Buffer.from(await resposta.arrayBuffer()));
       }
 
