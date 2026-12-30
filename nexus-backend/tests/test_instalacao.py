@@ -321,3 +321,23 @@ async def test_republicar_o_mesmo_logo_regrava_o_mesmo_arquivo_no_blob(client, m
         assert res.status_code == 200, res.text
     assert put.await_args_list[0].args[0] == put.await_args_list[1].args[0]
     assert all(c.kwargs["allow_overwrite"] is True for c in put.await_args_list)
+
+
+@pytest.mark.asyncio
+async def test_admin_troca_logo_sem_perder_o_resto_da_marca(client, auth_repo):
+    salvar_config(InstalacaoConfig.model_validate(_cfg(marca={"nome": "Escola Aurora"})))
+
+    async def enviar(email):
+        headers = {}
+        if email:
+            login = await client.post("/auth/login", json={"email": email, "senha": "senha123"})
+            headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        return await client.put("/instalacao/marca/logo", content=_png(300, 100), headers=headers)
+
+    assert (await enviar(None)).status_code == 401
+    assert (await enviar("polo@x.com")).status_code == 403
+    res = await enviar("admin@x.com")
+    assert res.status_code == 200, res.text
+    assert res.json()["versao"] == 2 and res.json()["marca"]["nome"] == "Escola Aurora"
+    assert (await client.get(res.json()["logos"]["logo"])).status_code == 200
+

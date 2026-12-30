@@ -1,7 +1,8 @@
 """Endpoints da configuração white-label da instalação.
 
 Públicos (sem login): config da marca/módulos, catálogo e arquivos de logo/ícone.
-Administrativos: só com assinatura do Console (``exigir_console``), nunca pelo admin do cliente.
+Administrativos: só com assinatura do Console (``exigir_console``). Exceção: o admin da instalação
+troca as imagens da marca em ``/instalacao/marca/{tipo}``.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 
 from app.core.config import settings
 from app.core.modulos import catalogo_publico
+from app.modules.admin.dependencies import require_admin_user
 from app.modules.instalacao import assets
 from app.modules.instalacao.assinatura import exigir_console
 from app.modules.instalacao.licenca import (
@@ -71,7 +73,10 @@ async def put_asset(
     request: Request,
     fundo: str = Query("#0B0F19", description="Cor de fundo dos ícones com fundo sólido (#RRGGBB)"),
 ) -> Dict[str, Any]:
-    corpo = await request.body()
+    return await _gravar_imagem(tipo, await request.body(), fundo)
+
+
+async def _gravar_imagem(tipo: TipoAsset, corpo: bytes, fundo: str) -> Dict[str, Any]:
     if tipo == "icone":
         gerados = assets.preparar_icones(corpo, fundo)
         icones: Dict[str, str] = {}
@@ -85,6 +90,29 @@ async def put_asset(
     nome = assets.nome_asset(tipo.replace("_", "-"), conteudo)
     await assets.gravar(nome, conteudo)
     return {"tipo": tipo, "arquivo": nome}
+
+
+@router.put(
+    "/marca/{tipo}",
+    response_model=ConfigPublica,
+    dependencies=[Depends(require_admin_user)],
+    summary="Admin troca logo, logo negativo ou ícone (corpo = bytes da imagem) e já publica",
+)
+async def put_marca(tipo: TipoAsset, request: Request) -> ConfigPublica:
+    # Lê direto do banco: obter_config() devolve o padrão se a leitura falhar, e isso apagaria a marca.
+    row = get_instalacao_repository().obter()
+    cfg = InstalacaoConfig.model_validate({**row["config"], "versao": row["versao"]}) if row else InstalacaoConfig()
+    fundo = "#F3EFE6" if cfg.tema.padrao == "claro" else "#0B0F19"
+    gravado = await _gravar_imagem(tipo, await request.body(), fundo)
+    if tipo == "icone":
+        cfg.logos.icones = gravado["icones"]
+    else:
+        setattr(cfg.logos, tipo, gravado["arquivo"])
+    cfg.versao += 1
+    try:
+        return config_publica(salvar_config(cfg, origem="admin"))
+    except VersaoDesatualizada as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from None
 
 
 @router.put(
