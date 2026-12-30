@@ -52,7 +52,7 @@ Interface e API ficam **no mesmo projeto e no mesmo domínio**: a sessão é um 
 Pré-requisitos no Console: `CONSOLE_NEON_API_KEY` (e `CONSOLE_NEON_ORG_ID` se a conta Neon for de
 organização), `CONSOLE_VERCEL_TOKEN` e `CONSOLE_VERCEL_TEAM_ID`, `CONSOLE_GIT_REPO` (dono/repositorio, já
 autorizado na integração GitHub da Vercel) e `CRON_SECRET`. Confira com `python -m console.cli verificar-provedores`.
-**Plano Vercel Pro** (o Hobby não permite uso comercial e o cron do Console roda a cada 5 minutos).
+**Plano Vercel Pro** (o Hobby não permite uso comercial e o cron do Console roda de hora em hora).
 
 1. **Novo cliente** → **Configuração** (marca, cores, logos, edição, módulos) → **Salvar nova versão**.
 2. **Provisionamento**: nome e e-mail do administrador da escola, domínios opcionais → **Criar instalação**.
