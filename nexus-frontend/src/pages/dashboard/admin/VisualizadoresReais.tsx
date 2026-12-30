@@ -254,7 +254,7 @@ export const VisualizadoresReais: React.FC<Props> = ({ metrics, executivo, ranki
     <section className="space-y-4">
       <div>
         <h2 className="text-lg font-bold text-white">Consultas rápidas</h2>
-        <p className="mt-1 text-xs text-slate-400">Listas com dados reais. Período e unidade vêm dos filtros do painel.</p>
+        <p className="mt-1 text-xs text-slate-400">Período e unidade vêm dos filtros do painel.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
